@@ -1,10 +1,27 @@
 import sqlite3
+from dataclasses import dataclass
 
 from models import DATABASE_NAME
-from models_books import Book, get_book_obj_from_row
 
 
-def get_author_by_id(author_id: int) -> dict | None:
+@dataclass
+class Author:
+    first_name: str
+    last_name: str
+    middle_name: str | None = None
+    author_id: int | None = None
+
+
+def get_author_obj_from_row(row: tuple) -> Author:
+    return Author(
+        author_id=row[0],
+        first_name=row[1],
+        last_name=row[2],
+        middle_name=row[3]
+    )
+
+
+def get_author_by_id(author_id: int) -> Author | None:
     with sqlite3.connect(DATABASE_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -15,20 +32,15 @@ def get_author_by_id(author_id: int) -> dict | None:
             """,
             (author_id,)
         )
-        author = cursor.fetchone()
+        row = cursor.fetchone()
 
-        if author is not None:
-            return {
-                'author_id': author[0],
-                'first_name': author[1],
-                'last_name': author[2],
-                'middle_name': author[3]
-            }
+        if row is not None:
+            return get_author_obj_from_row(row)
 
         return None
 
 
-def add_author(author: dict) -> dict:
+def add_author(author: Author) -> Author:
     with sqlite3.connect(DATABASE_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -37,16 +49,18 @@ def add_author(author: dict) -> dict:
             VALUES (?, ?, ?);
             """,
             (
-                author['first_name'],
-                author['last_name'],
-                author.get('middle_name')
+                author.first_name,
+                author.last_name,
+                author.middle_name
             )
         )
-        author['author_id'] = cursor.lastrowid
+        author.author_id = cursor.lastrowid
         return author
 
 
-def get_books_by_author_id(author_id: int) -> list[Book]:
+def get_books_by_author_id(author_id: int) -> list:
+    from models_books import Book, get_book_obj_from_row
+
     with sqlite3.connect(DATABASE_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -65,12 +79,15 @@ def get_books_by_author_id(author_id: int) -> list[Book]:
             """,
             (author_id,)
         )
-        books = cursor.fetchall()
-        return [get_book_obj_from_row(row) for row in books]
+        rows = cursor.fetchall()
+        return [get_book_obj_from_row(row) for row in rows]
 
 
 def delete_author_by_id(author_id: int) -> None:
     with sqlite3.connect(DATABASE_NAME) as conn:
         conn.execute('PRAGMA foreign_keys = ON')
         cursor = conn.cursor()
-        cursor.execute('DELETE FROM authors WHERE author_id = ?;', (author_id,))
+        cursor.execute(
+            'DELETE FROM authors WHERE author_id = ?;',
+            (author_id,)
+        )
