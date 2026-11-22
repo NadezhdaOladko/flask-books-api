@@ -9,12 +9,12 @@ from models_authors import Author, get_author_obj_from_row
 class Book:
     title: str
     author: Author
-    id: int | None = None
+    book_id: int | None = None
 
 
 def get_book_obj_from_row(row: tuple) -> Book:
     return Book(
-        id=row[0],
+        book_id=row[0],
         title=row[1],
         author=get_author_obj_from_row(row[2:6])
     )
@@ -53,7 +53,7 @@ def add_book(book: Book, author_id: int) -> Book:
             """,
             (book.title, author_id)
         )
-        book.id = cursor.lastrowid
+        book.book_id = cursor.lastrowid
 
         return book
 
