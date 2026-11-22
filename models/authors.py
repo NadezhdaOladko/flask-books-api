@@ -1,7 +1,7 @@
 import sqlite3
 from dataclasses import dataclass
 
-from models import DATABASE_NAME
+from models.init_db import DATABASE_NAME
 
 
 @dataclass
@@ -58,8 +58,8 @@ def add_author(author: Author) -> Author:
         return author
 
 
-def get_books_by_author_id(author_id: int) -> list:
-    from models_books import Book, get_book_obj_from_row
+def get_books_by_author_id(author_id: int) -> list[Book]:
+    from models.books import get_book_obj_from_row
 
     with sqlite3.connect(DATABASE_NAME) as conn:
         cursor = conn.cursor()

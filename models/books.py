@@ -1,8 +1,8 @@
 import sqlite3
 from dataclasses import dataclass
 
-from models import DATABASE_NAME
-from models_authors import Author, get_author_obj_from_row
+from models.init_db import DATABASE_NAME
+from models.authors import Author, get_author_obj_from_row
 
 
 @dataclass
@@ -95,7 +95,7 @@ def update_book_by_id(book: Book, author_id: int) -> None:
             SET title = ?, author_id = ?
             WHERE book_id = ?;
             """,
-            (book.title, author_id, book.id)
+            (book.title, author_id, book.book_id)
         )
 
 
