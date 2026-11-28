@@ -1,35 +1,28 @@
-import sqlite3
 from dataclasses import dataclass
-from typing import Optional, Union
+import sqlite3
 
-from models import DATABASE_NAME
+from flask import current_app
+
+from models.authors import Author, get_author_obj_from_row
 
 
 @dataclass
 class Book:
     title: str
-    author: dict
-    id: Optional[int] = None
-
-    def __getitem__(self, item: str) -> Union[int, str, dict]:
-        return getattr(self, item)
+    author: Author
+    book_id: int | None = None
 
 
-def get_book_obj_from_row(row) -> Book:
+def get_book_obj_from_row(row: tuple) -> Book:
     return Book(
-        id=row[0],
+        book_id=row[0],
         title=row[1],
-        author={
-            'author_id': row[2],
-            'first_name': row[3],
-            'last_name': row[4],
-            'middle_name': row[5],
-        }
+        author=get_author_obj_from_row(row[2:6])
     )
 
 
 def get_all_books() -> list[Book]:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -45,12 +38,13 @@ def get_all_books() -> list[Book]:
                 ON books.author_id = authors.author_id;
             """
         )
-        all_books = cursor.fetchall()
-        return [get_book_obj_from_row(row) for row in all_books]
+        rows = cursor.fetchall()
+
+        return [get_book_obj_from_row(row) for row in rows]
 
 
 def add_book(book: Book, author_id: int) -> Book:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         conn.execute('PRAGMA foreign_keys = ON')
         cursor = conn.cursor()
         cursor.execute(
@@ -60,13 +54,13 @@ def add_book(book: Book, author_id: int) -> Book:
             """,
             (book.title, author_id)
         )
-        book.id = cursor.lastrowid
+        book.book_id = cursor.lastrowid
 
         return book
 
 
-def get_book_by_id(book_id: int) -> Optional[Book]:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+def get_book_by_id(book_id: int) -> Book | None:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -84,51 +78,35 @@ def get_book_by_id(book_id: int) -> Optional[Book]:
             """,
             (book_id,)
         )
-        book = cursor.fetchone()
-        if book is not None:
-            return get_book_obj_from_row(book)
+        row = cursor.fetchone()
+
+        if row is not None:
+            return get_book_obj_from_row(row)
+
         return None
 
 
 def update_book_by_id(book: Book, author_id: int) -> None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
+        conn.execute('PRAGMA foreign_keys = ON')
         cursor = conn.cursor()
-        cursor.execute('PRAGMA foreign_keys = ON')
-
         cursor.execute(
             """
             UPDATE books
             SET title = ?, author_id = ?
             WHERE book_id = ?;
             """,
-            (book.title, author_id, book.id)
+            (book.title, author_id, book.book_id)
         )
 
 
 def delete_book_by_id(book_id: int) -> None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
-            f"""
+            """
             DELETE FROM books
-            WHERE book_id = ?
+            WHERE book_id = ?;
             """,
             (book_id,)
         )
-
-
-def get_book_by_title(book_title: str) -> Optional[Book]:
-    with sqlite3.connect(DATABASE_NAME) as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            f"""
-            SELECT * FROM books WHERE title = ?;
-            """,
-            (book_title,)
-        )
-        book = cursor.fetchone()
-        if book:
-            return get_book_obj_from_row(book)
-
-
-

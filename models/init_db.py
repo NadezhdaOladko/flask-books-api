@@ -1,46 +1,50 @@
 import sqlite3
 
-DATA = [
-    {'id': 0, 'title': 'A Byte of Python', 'author': 'Swaroop C. H.'},
-    {'id': 1, 'title': 'Moby-Dick; or, The Whale', 'author': 'Herman Melville'},
-    {'id': 3, 'title': 'War and Peace', 'author': 'Leo Tolstoy'},
+BOOKS = [
+    {
+        'title': 'The Lord of the Rings',
+        'author': {
+            'first_name': 'J.R.R.',
+            'last_name': 'Tolkien',
+            'middle_name': None
+        }
+    },
+    {
+        'title': 'Moby-Dick; or, The Whale',
+        'author': {
+            'first_name': 'Herman',
+            'last_name': 'Melville',
+            'middle_name': None
+        }
+    },
+    {
+        'title': 'War and Peace',
+        'author': {
+            'first_name': 'Leo',
+            'last_name': 'Tolstoy',
+            'middle_name': None
+        }
+    }
 ]
 
-AUTHORS = [
-    {
-        'first_name': 'C. H.',
-        'last_name': 'Swaroop',
-        'middle_name': None
-    },
-    {
-        'first_name': 'Herman',
-        'last_name': 'Melville',
-        'middle_name': None
-    },
-    {
-        'first_name': 'Leo',
-        'last_name': 'Tolstoy',
-        'middle_name': None
-    },
-]
-
-DATABASE_NAME = 'table_books.db'
+DATABASE_NAME = 'books.db'
 
 
-def _table_exists(cursor: sqlite3.Cursor, tablename: str) -> bool:
+def _table_exists(cursor: sqlite3.Cursor, table_name: str) -> bool:
     cursor.execute(
         """
         SELECT name
         FROM sqlite_master
         WHERE type = 'table' AND name = ?;
         """,
-        (tablename,)
+        (table_name,)
     )
+
     return cursor.fetchone() is not None
 
 
-def init_db(initial_records: list[dict]) -> None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+def init_db(initial_records: list[dict], database_name: str = DATABASE_NAME) -> None:
+    with sqlite3.connect(database_name) as conn:
         conn.execute('PRAGMA foreign_keys = ON')
         cursor = conn.cursor()
 
@@ -51,18 +55,33 @@ def init_db(initial_records: list[dict]) -> None:
                     author_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     first_name TEXT NOT NULL,
                     last_name TEXT NOT NULL,
-                    middle_name TEXT
+                    middle_name TEXT,
+                    UNIQUE (first_name, last_name, middle_name)
                 );
                 """
             )
 
-            cursor.executemany(
+            cursor.execute(
                 """
-                INSERT INTO authors (first_name, last_name, middle_name)
-                VALUES (:first_name, :last_name, :middle_name);
-                """,
-                AUTHORS
+                CREATE UNIQUE INDEX IF NOT EXISTS unique_author_without_middle_name
+                    ON authors (first_name, last_name)
+                    WHERE middle_name IS NULL;
+                """
             )
+
+            for item in initial_records:
+                author = item['author']
+                cursor.execute(
+                    """
+                    INSERT INTO authors (first_name, last_name, middle_name)
+                    VALUES (?, ?, ?);
+                    """,
+                    (
+                        author['first_name'],
+                        author['last_name'],
+                        author['middle_name']
+                    )
+                )
 
         if not _table_exists(cursor, 'books'):
             cursor.execute(
@@ -72,25 +91,14 @@ def init_db(initial_records: list[dict]) -> None:
                     title TEXT NOT NULL,
                     author_id INTEGER NOT NULL
                         REFERENCES authors(author_id)
-                        ON DELETE CASCADE
+                        ON DELETE CASCADE,
+                    UNIQUE (title, author_id)
                 );
                 """
             )
 
             for item in initial_records:
-                author = next(
-                    author for author in AUTHORS
-                    if (
-                        f"{author['first_name']} {author['last_name']}"
-                        == item['author']
-                        or (
-                            author['first_name'] == 'C. H.'
-                            and author['last_name'] == 'Swaroop'
-                            and item['author'] == 'Swaroop C. H.'
-                        )
-                    )
-                )
-
+                author = item['author']
                 cursor.execute(
                     """
                     SELECT author_id
@@ -105,7 +113,6 @@ def init_db(initial_records: list[dict]) -> None:
                         author['middle_name']
                     )
                 )
-
                 author_id = cursor.fetchone()[0]
 
                 cursor.execute(
