@@ -1,82 +1,194 @@
-# Практическая работа. Модуль 17
-## Цели практической работы
-* Попрактиковаться в реализации REST API с помощью модуля `Flask-RESTful` (или `Flask-RESTX` по желанию).
-* Научиться сериализовывать и валидировать JSON с помощью модуля `marshmallow`.
+# Books API
 
-## Что входит в практическую работу
-1. Обновить структуру БД.
-2. Создать REST API для работы с книгами.
-3. Создать REST API для работы с авторами.
+A RESTful API for managing a book library and its authors, built with Python and Flask.
 
-## Задача 1. Обновление структуры БД
-### Что нужно сделать
-1. Примените знания, полученные в предыдущем модуле.
+## Features
 
-    Сейчас в базе данных автор хранится как строковое поле в модели книги. Это может привести к аномалиям данных. Например, А. С. Пушкин и Александр Сергеевич Пушкин — один и тот же автор, но в базе эти имена будут храниться как два разных автора.
-2. Создайте отдельную сущность «Автор», чтобы избежать этого. В ней должны быть следующие поля:
-   * id — первичный ключ;
-   * first_name — имя автора;
-   * last_name — фамилия автора;
-   * middle_name — отчество автора (необязательно).
+- Retrieve a list of all books.
+- Retrieve a book by its ID.
+- Add a new book with an existing author or create a new author when adding a book.
+- Update a book's title.
+- Delete a book.
+- Create and retrieve authors.
+- Retrieve all books written by a specific author.
+- Delete an author along with their books using SQLite's `ON DELETE CASCADE`.
+- Interactive API documentation with Swagger UI.
+- Automated tests with pytest.
 
-Так книга будет хранить не строковое представление автора, а внешний ключ на сущность.
+## Technologies
 
-### Советы и рекомендации
-Процесс, который вы проходите в задаче, называется приведением к первой нормальной форме. Вы можете подробнее узнать о нормализации [в этой статье](https://habr.com/ru/post/254773/).
+- Python
+- Flask
+- Flask-RESTX
+- SQLite
+- pytest
 
-### Что оценивается
-* Сущности в изменённой схеме имеют первичные ключи.
-* Книга имеет внешний ключ, который ссылается на автора.
-* При создании книги теперь используется не имя автора, а его ID.
-* Предусмотрено каскадное удаление всех книг при удалении автора.
+## Project Structure
 
-## Задача 2. Создание REST API для работы с книгами
-### Что нужно сделать
-Вы не завершили создание API по работе с конкретной книгой. Реализуйте класс ресурса «Книга» и добавьте следующие методы:
+```text
+.
+├── models/
+│   ├── __init__.py
+│   ├── authors.py
+│   ├── books.py
+│   └── init_db.py
+├── routes/
+│   ├── __init__.py
+│   ├── api.py
+│   ├── api_models.py
+│   ├── app.py
+│   ├── authors.py
+│   └── books.py
+├── tests/
+│   ├── __init__.py
+│   ├── conftest.py
+│   ├── test_authors.py
+│   ├── test_books.py
+│   └── test_database.py
+├── requirements.txt
+└── README.md
+```
 
-* `PUT /api/books/{id}` — изменение книги;
-* `GET /api/books/{id}` — получение информации о книге;
-* `DELETE /api/books/{id}` — удаление книги.
+## Installation and Setup
 
-### Советы и рекомендации
-* В видео мы рассматривали применение `Flask-RESTful`, но вы можете использовать более продвинутую версию этой библиотеки — [`Flask-RESTX`](https://flask-restx.readthedocs.io/en/latest/quickstart.html). Разработчики активно поддерживают её, с ней можно быстро и удобно создавать сервисы REST API.
-* Также существует метод PATCH, который частично изменяет ресурс. Если PUT изменяет объект полностью и требует наличия всех обязательных полей, то PATCH изменяет только переданные поля. Попробуйте реализовать и его.
+### 1. Clone the repository
 
-### Что оценивается
-* Есть валидация ID автора.
-* Все endpoints работают корректно, взаимодействуя с БД.
+```bash
+git clone <repository-url>
+cd <project-directory>
+```
 
-## Задача 3. Создание REST API для работы с авторами
-### Что нужно сделать
-Создайте класс ресурса «Автор» и добавьте следующие методы:
+### 2. Create a virtual environment
 
-* `POST /api/authors/` — создание автора;
-* `GET /api/authors/{id}` — просмотр всех книг автора;
-* `DELETE /api/authors/{id}` — удаление автора вместе со всеми его книгами.
+```bash
+python -m venv .venv
+```
 
-Также реализуйте возможность создания автора при добавлении новой книги. Не забудьте указать все необходимые поля.
+Activate it:
 
-### Советы и рекомендации
-Вы можете узнать больше об использовании вложенных схем в `marshmallow` [в этой статье](https://marshmallow.readthedocs.io/en/stable/nesting.html).
+**Linux / macOS:**
+```bash
+source .venv/bin/activate
+```
 
-### Что оценивается
-* Ресурс реализован в виде отдельного класса.
-* Имеется возможность создать автора при добавлении книги.
-* При удалении автора удаляются все его книги.
+**Windows (Git Bash):**
+```bash
+source .venv/Scripts/activate
+```
 
-## Общие советы и рекомендации
-Выполнить задания вам помогут следующие ресурсы:
+### 3. Install dependencies
 
-* Статья [REST API Best Practices](https://habr.com/ru/post/351890/).
-* Статья «[Методы HTTP-запроса](https://developer.mozilla.org/ru/docs/Web/HTTP/Methods)».
-* Статья «[Коды ответа HTTP](https://developer.mozilla.org/ru/docs/Web/HTTP/Status)».
-* Документация [Flask-RESTful](https://flask-restful.readthedocs.io/en/latest/).
-* Документация [Flask-RESTX](https://flask-restx.readthedocs.io/en/latest/).
-* Документация [marshmallow](https://marshmallow.readthedocs.io/en/stable/).
+```bash
+pip install -r requirements.txt
+```
 
-## Что оценивается в практической работе
-* Используется сериализация с помощью модуля `marshmallow`.
-* Имеется валидация схем.
-* Используются корректные коды состояния HTTP. Например, 404, если ресурс не найден, или 201, если ресурс создан.
-* Используются параметризованные запросы.
-* Названия переменных, функций и классов имеют значимые имена.
+## Running the Application
+
+Start the application from the project root:
+
+```bash
+python -m routes.app
+```
+
+The SQLite database and initial records are created automatically when the application starts.
+
+## API Documentation
+
+After starting the application, open Swagger UI:
+
+[http://127.0.0.1:5000/](http://127.0.0.1:5000/)
+
+The interactive documentation describes available endpoints, request parameters, response models, and HTTP status codes.
+
+## API Endpoints
+
+### Books
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/books/` | Get all books |
+| POST | `/books/` | Create a book |
+| GET | `/books/{book_id}` | Get a book by ID |
+| PATCH | `/books/{book_id}` | Update a book's title |
+| DELETE | `/books/{book_id}` | Delete a book |
+
+### Authors
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/authors/` | Create an author |
+| GET | `/authors/{author_id}` | Get all books by an author |
+| DELETE | `/authors/{author_id}` | Delete an author and their books |
+
+## Request Examples
+
+### Create a book with an existing author
+
+```json
+{
+  "title": "The Hobbit",
+  "author_id": 1
+}
+```
+
+### Create a book with a new author
+
+```json
+{
+  "title": "The Hobbit",
+  "author": {
+    "first_name": "John",
+    "last_name": "Tolkien",
+    "middle_name": null
+  }
+}
+```
+
+When creating a book, provide either `author_id` or `author`.
+
+### Create an author
+
+```json
+{
+  "first_name": "John",
+  "last_name": "Tolkien",
+  "middle_name": null
+}
+```
+
+### Update a book
+
+```json
+{
+  "title": "The Hobbit: There and Back Again"
+}
+```
+
+## Database
+
+The project uses SQLite with two related tables:
+
+- `authors` — stores author information.
+- `books` — stores book information and references authors through a foreign key.
+
+The relationship between authors and books is one-to-many.
+
+Database constraints ensure data integrity:
+
+- A book title must be unique for a particular author.
+- An author is uniquely identified by their first name, last name, and middle name.
+- Deleting an author automatically deletes their associated books (`ON DELETE CASCADE`).
+
+## Testing
+
+The project uses pytest for automated testing.
+
+Run all tests from the project root:
+
+```bash
+pytest -v
+```
+
+The test suite covers API endpoints, request validation, database operations, and database initialization.
+
+A temporary SQLite database is used for tests to keep test data isolated from the application database.

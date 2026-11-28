@@ -29,15 +29,16 @@ def test_init_db_adds_initial_records(app):
         cursor.execute("SELECT * FROM authors ORDER BY author_id")
         content_authors = cursor.fetchall()
 
-    assert len(content_books) == 3
-    assert content_books[0][1] == 'The Lord of the Rings'
-    assert content_books[1][1] == 'Moby-Dick; or, The Whale'
-    assert content_books[2][1] == 'War and Peace'
+        book_titles = [row[1] for row in content_books]
+        author_last_names = [row[2] for row in content_authors]
 
-    assert len(content_authors) == 3
-    assert content_authors[0][2] == 'Tolkien'
-    assert content_authors[1][2] == 'Melville'
-    assert content_authors[2][2] == 'Tolstoy'
+    assert book_titles == [
+        'The Lord of the Rings',
+        'Moby-Dick; or, The Whale',
+        'War and Peace'
+    ]
+
+    assert author_last_names == ['Tolkien', 'Melville', 'Tolstoy']
 
 
 def test_init_db_twice(app):

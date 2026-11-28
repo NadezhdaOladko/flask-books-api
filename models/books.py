@@ -1,6 +1,7 @@
-import sqlite3
-from flask import current_app
 from dataclasses import dataclass
+import sqlite3
+
+from flask import current_app
 
 from models.authors import Author, get_author_obj_from_row
 

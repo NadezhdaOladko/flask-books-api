@@ -102,8 +102,6 @@ def test_create_book_with_existing_author(client, app):
         }
     )
 
-    assert response.status_code == 201
-
     with sqlite3.connect(app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -115,9 +113,25 @@ def test_create_book_with_existing_author(client, app):
               AND middle_name IS NULL;
         """, ('J.R.R.', 'Tolkien')
         )
-        result = cursor.fetchone()[0]
+        author_single = cursor.fetchone()[0]
 
-    assert result == 1
+        cursor.execute(
+            """
+            SELECT COUNT(*)
+            FROM books
+            JOIN authors ON books.author_id = authors.author_id
+            WHERE books.title = ?
+              AND authors.first_name = ?
+              AND authors.last_name = ?
+              AND authors.middle_name IS NULL;
+            """,
+            ('Test Book', 'J.R.R.', 'Tolkien')
+        )
+        book_created = cursor.fetchone()[0]
+
+    assert response.status_code == 201
+    assert author_single == 1
+    assert book_created == 1
 
 
 def test_empty_json(client):
@@ -249,6 +263,44 @@ def test_update_book_by_id(client, app):
     assert old_title != new_title
     assert new_title == 'Test Book'
     assert old_author_id == new_author_id
+
+
+def test_update_book_with_existing_title(client, app):
+    with sqlite3.connect(app.config['DATABASE']) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT author_id
+            FROM books
+            WHERE book_id = ?
+            """, (1,)
+        )
+        author_id = cursor.fetchone()[0]
+
+        cursor.execute(
+            """
+            INSERT INTO books (title, author_id)
+            VALUES (?, ?);
+            """,
+            ('Another Book', author_id)
+        )
+
+    response = client.patch(
+        '/books/1',
+        json={'title': 'Another Book'}
+    )
+
+    assert response.status_code == 409
+
+    with sqlite3.connect(app.config['DATABASE']) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT title FROM books WHERE book_id = ?",
+            (1,)
+        )
+        title = cursor.fetchone()[0]
+
+    assert title == 'The Lord of the Rings'
 
 
 def test_update_book_with_nonexistent_id(client):

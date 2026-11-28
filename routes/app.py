@@ -4,7 +4,7 @@ from models.init_db import BOOKS, DATABASE_NAME, init_db
 from routes import api
 
 
-def create_app(test_config=None):
+def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
     app.config['DATABASE'] = DATABASE_NAME
 

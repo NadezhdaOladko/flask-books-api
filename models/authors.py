@@ -1,8 +1,8 @@
 import sqlite3
-from flask import current_app
 from dataclasses import dataclass
-
 from typing import TYPE_CHECKING
+
+from flask import current_app
 
 if TYPE_CHECKING:
     from models.books import Book
@@ -56,15 +56,10 @@ def get_author_by_name(author: Author) -> Author | None:
                 AND middle_name IS ?;
             """, (author.first_name, author.last_name, author.middle_name)
         )
-        author_exists = cursor.fetchone()
+        row = cursor.fetchone()
 
-        if author_exists is not None:
-            return Author(
-                author_id=author_exists[0],
-                first_name=author_exists[1],
-                last_name=author_exists[2],
-                middle_name=author_exists[3]
-            )
+        if row is not None:
+            return get_author_obj_from_row(row)
 
         return None
 

@@ -4,7 +4,7 @@ from flask_restx import Api
 api = Api(
     title='Books API',
     version='1.0',
-    description='REST API for managing books'
+    description='API for managing books and authors'
 )
 
 books_ns = api.namespace('books', description='Books operations')

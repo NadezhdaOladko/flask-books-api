@@ -39,7 +39,7 @@ class Authors(Resource):
 
 class AuthorDetails(Resource):
     @authors_ns.doc(
-        'get_author',
+        'get_books_by_author',
         description='Get books by author ID',
         params={'author_id': 'Author ID'}
     )

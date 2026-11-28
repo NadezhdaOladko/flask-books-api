@@ -24,6 +24,8 @@ def test_create_author(client, app):
 
     assert response.status_code == 201
     assert author_added == 1
+    assert response.json['first_name'] == 'Test'
+    assert response.json['last_name'] == 'Author'
 
 
 def test_create_author_with_empty_json(client):
@@ -51,7 +53,7 @@ def test_create_existing_author(client, app):
         cursor.execute("SELECT count(*) FROM authors")
         after = cursor.fetchone()[0]
 
-    assert  response.status_code == 409
+    assert response.status_code == 409
     assert before == after
 
 

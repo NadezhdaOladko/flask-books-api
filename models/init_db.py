@@ -30,14 +30,14 @@ BOOKS = [
 DATABASE_NAME = 'books.db'
 
 
-def _table_exists(cursor: sqlite3.Cursor, tablename: str) -> bool:
+def _table_exists(cursor: sqlite3.Cursor, table_name: str) -> bool:
     cursor.execute(
         """
         SELECT name
         FROM sqlite_master
         WHERE type = 'table' AND name = ?;
         """,
-        (tablename,)
+        (table_name,)
     )
 
     return cursor.fetchone() is not None
@@ -58,6 +58,14 @@ def init_db(initial_records: list[dict], database_name: str = DATABASE_NAME) -> 
                     middle_name TEXT,
                     UNIQUE (first_name, last_name, middle_name)
                 );
+                """
+            )
+
+            cursor.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS unique_author_without_middle_name
+                    ON authors (first_name, last_name)
+                    WHERE middle_name IS NULL;
                 """
             )
 
@@ -114,10 +122,3 @@ def init_db(initial_records: list[dict], database_name: str = DATABASE_NAME) -> 
                     """,
                     (item['title'], author_id)
                 )
-        cursor.execute(
-            """
-            CREATE UNIQUE INDEX IF NOT EXISTS unique_author_without_middle_name
-                ON authors (first_name, last_name)
-                WHERE middle_name IS NULL;
-            """
-        )

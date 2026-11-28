@@ -24,8 +24,11 @@ book_model = api.model('Book', {
 
 create_book_model = api.model('CreateBook', {
     'title': fields.String(required=True),
-    'author_id': fields.Integer,
-    'author': fields.Nested(author_input_model)
+    'author_id': fields.Integer(description='ID of an existing author'),
+    'author': fields.Nested(
+        author_input_model,
+        description='Data for creating a new author'
+    )
 })
 
 update_book_model = api.model('UpdateBook', {

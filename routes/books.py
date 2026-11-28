@@ -98,6 +98,7 @@ class BookDetails(Resource):
     @books_ns.expect(update_book_model, validate=True)
     @books_ns.response(204, 'Book successfully updated.')
     @books_ns.response(404, 'Book not found.')
+    @books_ns.response(409, 'Book already exists.')
     def patch(self, book_id: int):
         book = get_book_by_id(book_id)
 
@@ -111,7 +112,10 @@ class BookDetails(Resource):
             author=book.author
         )
 
-        update_book_by_id(updated_book, book.author.author_id)
+        try:
+            update_book_by_id(updated_book, book.author.author_id)
+        except sqlite3.IntegrityError:
+            return {'message': 'Book already exists.'}, 409
 
         return '', 204
 
