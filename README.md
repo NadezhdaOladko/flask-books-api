@@ -54,8 +54,8 @@ A RESTful API for managing a book library and its authors, built with Python and
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
-cd <project-directory>
+git clone https://github.com/NadezhdaOladko/flask-books-ap
+cd flask-books-api
 ```
 
 ### 2. Create a virtual environment
