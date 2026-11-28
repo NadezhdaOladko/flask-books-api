@@ -1,3 +1,4 @@
+import sqlite3
 from flask import request
 from flask_restx import Resource
 
@@ -18,6 +19,7 @@ from models.books import (
 from models.authors import (
     Author,
     get_author_by_id,
+    get_author_by_name,
     add_author
 )
 
@@ -34,6 +36,7 @@ class Books(Resource):
     @books_ns.marshal_with(book_model, code=201)
     @books_ns.response(400, 'Validation error')
     @books_ns.response(404, 'Author not found.')
+    @books_ns.response(409, 'Book already exists.')
     def post(self):
         data = request.get_json()
 
@@ -55,14 +58,19 @@ class Books(Resource):
                 }, 404
 
         else:
-            author = Author(**data['author'])
-            author = add_author(author)
+            author_data = Author(**data['author'])
+            author = get_author_by_name(author_data)
+            if author is None:
+                author = add_author(author_data)
 
-        book = Book(
-            title=data['title'],
-            author=author
-        )
-        book = add_book(book, author.author_id)
+        try:
+            book = Book(
+                title=data['title'],
+                author=author
+            )
+            book = add_book(book, author.author_id)
+        except sqlite3.IntegrityError:
+            return {'message': 'Book already exists.'}, 409
 
         return book, 201
 
@@ -84,33 +92,26 @@ class BookDetails(Resource):
 
     @books_ns.doc(
         'update_book',
-        description='Update a book by its ID',
+        description="Update book's title by its ID",
         params={'book_id': 'Book ID'}
     )
     @books_ns.expect(update_book_model, validate=True)
     @books_ns.response(204, 'Book successfully updated.')
-    @books_ns.response(404, 'Book or author not found.')
-    def put(self, book_id: int):
+    @books_ns.response(404, 'Book not found.')
+    def patch(self, book_id: int):
         book = get_book_by_id(book_id)
+
         if book is None:
             return {'message': f"Book with id {book_id} doesn't exist in database."}, 404
 
         data = request.get_json()
-        author = get_author_by_id(data['author_id'])
-        if author is None:
-            return {
-                'message': (
-                    f"Author with id {data['author_id']} "
-                    "doesn't exist in database."
-                )
-            }, 404
-
         updated_book = Book(
             book_id=book_id,
             title=data['title'],
-            author=author
+            author=book.author
         )
-        update_book_by_id(updated_book, author.author_id)
+
+        update_book_by_id(updated_book, book.author.author_id)
 
         return '', 204
 

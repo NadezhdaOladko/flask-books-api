@@ -1,3 +1,4 @@
+import sqlite3
 from flask import request
 from flask_restx import Resource
 
@@ -21,13 +22,17 @@ class Authors(Resource):
     @authors_ns.expect(author_input_model, validate=True)
     @authors_ns.marshal_with(author_model, code=201)
     @authors_ns.response(400, 'Validation error.')
+    @authors_ns.response(409, 'Author already exists.')
     def post(self):
         data = request.get_json()
         if not data:
             return {'message': 'Request body cannot be empty.'}, 400
 
-        author = Author(**data)
-        author = add_author(author)
+        try:
+            author = Author(**data)
+            author = add_author(author)
+        except sqlite3.IntegrityError:
+            return {'message': 'Author already exists.'}, 409
 
         return author, 201
 

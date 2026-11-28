@@ -1,7 +1,7 @@
 import sqlite3
+from flask import current_app
 from dataclasses import dataclass
 
-from models.init_db import DATABASE_NAME
 from models.authors import Author, get_author_obj_from_row
 
 
@@ -21,7 +21,7 @@ def get_book_obj_from_row(row: tuple) -> Book:
 
 
 def get_all_books() -> list[Book]:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -43,7 +43,7 @@ def get_all_books() -> list[Book]:
 
 
 def add_book(book: Book, author_id: int) -> Book:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         conn.execute('PRAGMA foreign_keys = ON')
         cursor = conn.cursor()
         cursor.execute(
@@ -59,7 +59,7 @@ def add_book(book: Book, author_id: int) -> Book:
 
 
 def get_book_by_id(book_id: int) -> Book | None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -86,7 +86,7 @@ def get_book_by_id(book_id: int) -> Book | None:
 
 
 def update_book_by_id(book: Book, author_id: int) -> None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         conn.execute('PRAGMA foreign_keys = ON')
         cursor = conn.cursor()
         cursor.execute(
@@ -100,7 +100,7 @@ def update_book_by_id(book: Book, author_id: int) -> None:
 
 
 def delete_book_by_id(book_id: int) -> None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -109,30 +109,3 @@ def delete_book_by_id(book_id: int) -> None:
             """,
             (book_id,)
         )
-
-
-def get_book_by_title(book_title: str) -> Book | None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            SELECT
-                books.book_id,
-                books.title,
-                authors.author_id,
-                authors.first_name,
-                authors.last_name,
-                authors.middle_name
-            FROM books
-            JOIN authors
-                ON books.author_id = authors.author_id
-            WHERE books.title = ?;
-            """,
-            (book_title,)
-        )
-        row = cursor.fetchone()
-
-        if row is not None:
-            return get_book_obj_from_row(row)
-
-        return None

@@ -1,7 +1,11 @@
 import sqlite3
+from flask import current_app
 from dataclasses import dataclass
 
-from models.init_db import DATABASE_NAME
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from models.books import Book
 
 
 @dataclass
@@ -22,7 +26,7 @@ def get_author_obj_from_row(row: tuple) -> Author:
 
 
 def get_author_by_id(author_id: int) -> Author | None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -40,8 +44,33 @@ def get_author_by_id(author_id: int) -> Author | None:
         return None
 
 
+def get_author_by_name(author: Author) -> Author | None:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT author_id, first_name, last_name, middle_name
+            FROM authors
+            WHERE first_name = ?
+                AND last_name = ?
+                AND middle_name IS ?;
+            """, (author.first_name, author.last_name, author.middle_name)
+        )
+        author_exists = cursor.fetchone()
+
+        if author_exists is not None:
+            return Author(
+                author_id=author_exists[0],
+                first_name=author_exists[1],
+                last_name=author_exists[2],
+                middle_name=author_exists[3]
+            )
+
+        return None
+
+
 def add_author(author: Author) -> Author:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -61,7 +90,7 @@ def add_author(author: Author) -> Author:
 def get_books_by_author_id(author_id: int) -> list[Book]:
     from models.books import get_book_obj_from_row
 
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -84,7 +113,7 @@ def get_books_by_author_id(author_id: int) -> list[Book]:
 
 
 def delete_author_by_id(author_id: int) -> None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+    with sqlite3.connect(current_app.config['DATABASE']) as conn:
         conn.execute('PRAGMA foreign_keys = ON')
         cursor = conn.cursor()
         cursor.execute(

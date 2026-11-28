@@ -43,8 +43,8 @@ def _table_exists(cursor: sqlite3.Cursor, tablename: str) -> bool:
     return cursor.fetchone() is not None
 
 
-def init_db(initial_records: list[dict]) -> None:
-    with sqlite3.connect(DATABASE_NAME) as conn:
+def init_db(initial_records: list[dict], database_name: str = DATABASE_NAME) -> None:
+    with sqlite3.connect(database_name) as conn:
         conn.execute('PRAGMA foreign_keys = ON')
         cursor = conn.cursor()
 
@@ -55,7 +55,8 @@ def init_db(initial_records: list[dict]) -> None:
                     author_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     first_name TEXT NOT NULL,
                     last_name TEXT NOT NULL,
-                    middle_name TEXT
+                    middle_name TEXT,
+                    UNIQUE (first_name, last_name, middle_name)
                 );
                 """
             )
@@ -82,7 +83,8 @@ def init_db(initial_records: list[dict]) -> None:
                     title TEXT NOT NULL,
                     author_id INTEGER NOT NULL
                         REFERENCES authors(author_id)
-                        ON DELETE CASCADE
+                        ON DELETE CASCADE,
+                    UNIQUE (title, author_id)
                 );
                 """
             )
@@ -112,3 +114,10 @@ def init_db(initial_records: list[dict]) -> None:
                     """,
                     (item['title'], author_id)
                 )
+        cursor.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS unique_author_without_middle_name
+                ON authors (first_name, last_name)
+                WHERE middle_name IS NULL;
+            """
+        )

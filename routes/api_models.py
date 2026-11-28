@@ -29,6 +29,5 @@ create_book_model = api.model('CreateBook', {
 })
 
 update_book_model = api.model('UpdateBook', {
-    'title': fields.String(required=True),
-    'author_id': fields.Integer(required=True)
+    'title': fields.String(required=True)
 })
