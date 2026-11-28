@@ -9,7 +9,8 @@ A RESTful API for managing a book library and its authors, built with Python and
 - Add a new book with an existing author or create a new author when adding a book.
 - Update a book's title.
 - Delete a book.
-- Create and retrieve authors.
+- Create and delete authors.
+- Retrieve books by author.
 - Retrieve all books written by a specific author.
 - Delete an author along with their books using SQLite's `ON DELETE CASCADE`.
 - Interactive API documentation with Swagger UI.
@@ -54,7 +55,7 @@ A RESTful API for managing a book library and its authors, built with Python and
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/NadezhdaOladko/flask-books-ap
+git clone https://github.com/NadezhdaOladko/flask-books-api.git
 cd flask-books-api
 ```
 
@@ -74,6 +75,11 @@ source .venv/bin/activate
 **Windows (Git Bash):**
 ```bash
 source .venv/Scripts/activate
+```
+
+**Windows (PowerShell):**
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
 ### 3. Install dependencies
